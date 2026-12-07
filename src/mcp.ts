@@ -3,13 +3,20 @@ import { registerTools } from "./tools.ts";
 import { registerPrompts } from "./prompts.ts";
 import { attestationEnabled } from "./attestation.ts";
 
-export const VERSION = "0.1.15";
+export const VERSION = "0.1.16";
 
-// Ceiling on array elements plus object keys in one tools/call `arguments` (GHSA-46jr-4wx8-v453). The SDK
-// leaves it unset by default, so without this an authenticated caller can make validation walk an arbitrarily
-// large payload. The largest legitimate input here is an `accounts` list of a single user's accounts plus a
-// handful of keys, so 1000 is far above real use and still cheap to validate.
-export const MAX_TOOL_INPUT_ELEMENTS = 1000;
+/**
+ * The ceiling on one tool call's arguments, counted the way @modelcontextprotocol/sdk
+ * counts them: every array element and every own object key, including the keys of the
+ * root arguments object. The SDK option is off by default, so without it a call is
+ * walked in full however large its arguments are.
+ *
+ * 100 (the bound `accounts` declares in tools.ts) + 4 (the widest tool envelope that
+ * carries it: search_transactions declares query, accounts, from and to) + 1 = 105.
+ * The +1 matters: a cap equal to the array maximum would refuse the schema's own
+ * declared maximum, because {query, accounts:[…100], from, to} already counts 104.
+ */
+export const MAX_TOOL_INPUT_ELEMENTS = 105;
 
 /** The MCP server for one request. `attestOnly` is for a token granted bank:attest alone: it gets attest_account and nothing else. */
 export function createServer(opts: { attestOnly?: boolean } = {}): McpServer {
